@@ -13,7 +13,7 @@ const inCoulombs  = (q) => tex`${q}\times 10^{${unitNames[unit].exponent}}`;
 const fieldNumber = (E) => show(E) + unitNames[unit].fieldPower;          // in N/C
 const withUnits   = (E) => fieldNumber(E) + tex`\ \text{N/C}`;
 let openTab = "0";           // "0" for the first charge, "1" for the second... or "net", "force" or "units"
-let shownSteps = "";
+let shownSteps = "", shownDiagram = "";
 let typesetLines = new Map();     // hidden lines that were typeset before
 let waiting;                // the timer for the next update
 let pause = 0;              // how long to wait before it, in milliseconds
@@ -208,21 +208,33 @@ function vectorSum(parts) {
   </svg>`;
 }
 
+// Which of the steps is open. If its charge is gone, it is the net field.
+function openIndex(steps) {
+  const index = steps.findIndex(step => step.key === openTab);
+  return index < 0 ? steps.findIndex(step => step.key === "net") : index;
+}
+
+// The diagram is quick to draw, so it doesn't wait for the LaTeX. It moves along with the probe.
+function showDiagram() {
+  const diagram = $("#diagram");
+  if (!showCalculation || !diagram) return;
+  const steps = calculationSteps(), { key, picture = "" } = steps[openIndex(steps)];
+  if (key === diagram.dataset.key && picture !== shownDiagram) diagram.innerHTML = shownDiagram = picture;
+}
+
 // LaTeX is slower to draw than the rest. On a slow device, leave some time between updates,
 // so that dragging stays smooth.
 function updateSteps() {
   const start = performance.now();
   waiting = undefined;
   showSteps();
-  pause = clamp(1.5 * (performance.now() - start), 60, 200);
+  pause = clamp(1.5 * (performance.now() - start), 30, 200);
 }
 
 // Show the open tab's step.
 function showSteps() {
   if (!showCalculation) return;
-  const steps = calculationSteps();
-  let open = steps.findIndex(step => step.key === openTab);
-  if (open < 0) open = steps.findIndex(step => step.key === "net");
+  const steps = calculationSteps(), open = openIndex(steps);
   const text = JSON.stringify([steps, open]) + !!window.katex;
   if (text === shownSteps) return;                 // nothing has changed
   shownSteps = text;
@@ -245,8 +257,9 @@ function showSteps() {
     const hidden = longest && `<span class="longest" aria-hidden="true">${typesetOnce(longest)}</span>`;
     return `<div><span>${typeset(latex)}</span>${hidden}</div>`;
   };
+  shownDiagram = steps[open].picture ?? "";
   const { title, longest = title, picture = "", lines } = steps[open];
-  $("#steps").innerHTML = `<section><h3><span>${title}</span><span class="longest" aria-hidden="true">${longest}</span></h3>${picture}${lines.map(line).join("")}</section>` +
+  $("#steps").innerHTML = `<section><h3><span>${title}</span><span class="longest" aria-hidden="true">${longest}</span></h3><div id="diagram" data-key="${steps[open].key}">${picture}</div>${lines.map(line).join("")}</section>` +
     (tabs ? "<p>The numbers shown are rounded. The demo keeps more digits while it calculates.</p>" : "");
 }
 

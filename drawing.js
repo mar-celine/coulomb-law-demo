@@ -19,6 +19,7 @@ function draw() {
   startPicture(canvas);
   drawFront();
   showText();
+  showDiagram();
   updatePanel();
   waiting ??= setTimeout(updateSteps, pause);
 }
