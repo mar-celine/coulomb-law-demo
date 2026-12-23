@@ -233,6 +233,8 @@ window.onresize = () => {
   Object.assign(probe, clampToPage(probe));
   draw();
 };
+// When a phone or tablet is turned, the canvas can get its new size after the window says that it changed.
+new ResizeObserver(window.onresize).observe(canvas);
 
 // Each button shows its view for a probe at the top of a triangle, with a + and a − below it.
 const icons = [
