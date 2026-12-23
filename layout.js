@@ -64,8 +64,8 @@ const snapPoints = (shape) => placed(shape, shape.points);
 
 // ---------- Layout: a bar along the top, and three regions below it ----------
 
-const canvas  = $("canvas");
-const ctx     = canvas.getContext("2d");
+const canvas  = $("#front"), back = $("#back");
+let ctx       = canvas.getContext("2d");     // the canvas that is being drawn on
 const scale   = 100;   // screen pixels per meter
 const radius  = 0.2;   // drawn size of a charge, meters
 const mostOfAKind = 3; // how many charges of each sign can be in play

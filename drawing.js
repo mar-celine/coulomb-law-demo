@@ -6,14 +6,39 @@ const thin = 0.01, medium = 0.015, thick = 0.025;      // widths of the pen: for
 const arrowScale   = 0.01 / 3;   // meters of arrow per N/C of field, or per 10³ N/C with μC
 const black = "#000", red = "#d20000", blue = "#007aff", green = "#00a400", purple = "#9000c0", grey = "#bfbfbf";
 
+// The probe moves in front of a picture of everything else, which has a canvas of its own. That
+// picture is kept until something in it changes, so that moving the probe takes little work.
+let backKey = "";
 function draw() {
-  // Match the canvas to the screen, then let us draw in meters with y up.
-  const dpr = window.devicePixelRatio;
-  const { play, bar, slot, width, shrink } = edges(), right = play[2] / 2, top = play[3] / 2;
-  canvas.width  = canvas.clientWidth  * dpr;
-  canvas.height = canvas.clientHeight * dpr;
-  ctx.setTransform(scale * dpr, 0, 0, -scale * dpr, right * scale * dpr, (bar + top) * scale * dpr);
+  const key = JSON.stringify([charges, shapes, unitCharge, probe.q, editing, showLines, showField, turn, tilt, edges()]);
+  if (key !== backKey) {
+    startPicture(back);
+    drawBack();
+  }
+  backKey = key;
+  startPicture(canvas);
+  drawFront();
+  showText();
+  updatePanel();
+  waiting ??= setTimeout(updateSteps, pause);
+}
 
+// Match a canvas to the screen and clear it. Then we can draw on it in meters, with y up and the
+// origin at the center of the play area.
+function startPicture(canvas) {
+  // Two pixels per point look sharp, and more would only use up the battery.
+  const { play, bar, width, height } = edges(), dots = scale * Math.min(2, window.devicePixelRatio);
+  const across = Math.round(width * dots), down = Math.round(height * dots);
+  if (canvas.width !== across || canvas.height !== down) Object.assign(canvas, { width: across, height: down });
+  ctx = canvas.getContext("2d");
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, across, down);
+  ctx.setTransform(dots, 0, 0, -dots, play[2] / 2 * dots, (bar + play[3] / 2) * dots);
+}
+
+// The top bar, and everything in the play area except the probe
+function drawBack() {
+  const { play, bar, slot, width, shrink } = edges(), right = play[2] / 2, top = play[3] / 2;
   for (let y = top + 0.35; y < top + bar; y += 0.35)       // ruled paper in the bar
     drawLine(-right, y, width - right, y, grey, thin);
 
@@ -25,7 +50,6 @@ function draw() {
   if (!showLines) {                                        // otherwise they are drawn already
     shapes.filter(inPlay).forEach(shape => drawShape(shape, p => p));
     charges.filter(inPlay).forEach(charge => drawCharge(charge, { ...charge, size: 1 }));
-    drawProbe();
   }
   ctx.restore();
 
@@ -52,6 +76,16 @@ function draw() {
     drawRingFor(q, { x, y, size: barSize });
   }
 
+}
+
+// The probe, the close view of it, and what is measured from it
+function drawFront() {
+  const { play, shrink } = edges(), right = play[2] / 2, top = play[3] / 2;
+  clipTo(-right, -top, 2 * right, 2 * top);
+  ctx.scale(shrink, shrink);
+  drawProbe();
+  ctx.restore();
+
   drawCloseView();
   ctx.save();
   ctx.scale(shrink, shrink);
@@ -62,9 +96,6 @@ function draw() {
   shapes.filter(outside).forEach(shape => drawShape(shape, p => p));
   charges.filter(outside).forEach(charge => drawCharge(charge, { ...charge, size: 1 }));
   ctx.restore();
-  showText();
-  updatePanel();
-  waiting ??= setTimeout(updateSteps, pause);
 }
 
 // Show E at many evenly spaced points. Each arrow's tail is fixed at its point.
@@ -94,15 +125,14 @@ function drawOnPage({ x, y }, across, up, color, width, headSize) {
 }
 
 function drawVector(from, to, color, width, headSize) {
-  drawLine(from.x, from.y, to.x, to.y, color, width);
-  drawArrowhead(from, to, color, width, headSize);
+  drawPath([from, to, ...arrowhead(from, to, headSize)], color, width);
 }
 
-// The two short lines at the tip of an arrow
-function drawArrowhead(from, to, color, width, size) {
+// From the tip of an arrow, back along one side of its head, and then around the other side
+function arrowhead(from, to, size) {
   const angle = Math.atan2(to.y - from.y, to.x - from.x);
-  for (const side of [-0.5, 0.5])
-    drawLine(to.x, to.y, to.x - size * Math.cos(angle + side), to.y - size * Math.sin(angle + side), color, width);
+  const back = (side) => ({ x: to.x - size * Math.cos(angle + side), y: to.y - size * Math.sin(angle + side) });
+  return [back(-0.5), to, back(0.5)];
 }
 
 // Draw the page and the field lines around it, starting with what is farthest from you.
@@ -113,18 +143,18 @@ function drawSpace() {
   ctx.fillRect(-right, -top, 2 * right, 2 * top);
 
   const pieces = [];
-  const lines = showField ? fieldLines() : [];
-  for (const part of lines.flatMap(visibleParts)) {
+  if (showField) updateLines();
+  const { parts, arrowheads } = showField ? shownLines : { parts: [], arrowheads: [] };
+  for (const part of parts) {
     const screen = part.map(onScreen);
     for (let i = 1; i < part.length; i++)
       pieces.push({ z: part[i].z, closer: screen[i].closer, draw: () => drawPiece(screen[i - 1], screen[i]) });
   }
-  for (const point of lines.flatMap(arrowheadPoints).filter(isVisible))
+  for (const point of arrowheads)
     pieces.push({ z: point.z, closer: onScreen(point).closer + 0.05, draw: () => drawLineArrowhead(point) });
-  // Always draw the charges and the probe in front of the lines, so that they are easy to see.
+  // Always draw the charges in front of the lines, so that they are easy to see.
   for (const c of charges.filter(inPlay))
     pieces.push({ z: 0, closer: onScreen(c).closer + eye(), draw: () => drawCharge(c, onScreen(c)) });
-  pieces.push({ z: 0, closer: onScreen(probe).closer + eye(), draw: drawProbe });
   pieces.sort((a, b) => a.closer - b.closer);
 
   pieces.filter(p => p.z < 0).forEach(p => p.draw());      // below the page
@@ -148,15 +178,28 @@ function drawPaper() {
     drawPath([{ x: -right, y }, { x: right, y }].map(onScreen), grey, thin);
 }
 
+// The field lines don't change when the page turns or the probe moves, so they are kept until a charge
+// or the size of the play area changes.
+let shownLines = { key: "" };
+function updateLines() {
+  const { right, top } = edges(), key = JSON.stringify([chargesInPlay(), right, top]);
+  if (key === shownLines.key) return;
+  const lines = fieldLines();
+  shownLines = { key, parts: lines.flatMap(visibleParts), arrowheads: lines.flatMap(arrowheadPoints).filter(isVisible) };
+}
+
 // Field lines are drawn near the page and outside the charges.
 function isVisible(p) {
   const { right, top } = edges();
   return Math.hypot(p.x, p.y, p.z) < 1.1 * Math.max(right, top) && charges.every(c => !inPlay(c) || distance(c, p) > 0.9 * radius);
 }
 
+// The parts of a line to draw. Near a charge its points are very close together, so some are skipped.
 function visibleParts(line) {
   const parts = [[]];
   for (const p of line) {
+    const last = parts.at(-1).at(-1);
+    if (last && distance(p, last) < 0.05) continue;
     if (isVisible(p)) parts.at(-1).push(p);
     else if (parts.at(-1).length) parts.push([]);
   }
@@ -184,7 +227,18 @@ function drawPiece(from, to) {
 function drawLineArrowhead(point) {
   const field = electricField(point);
   const tail = onScreen(move(point, field, -0.06)), head = onScreen(move(point, field, 0.06));
-  drawArrowhead(tail, head, green, 0.03 * head.size, 0.13 * head.size);
+  drawPath(arrowhead(tail, head, 0.13 * head.size), green, 0.03 * head.size);
+}
+
+// While something moves, draw 30 times a second. That looks smooth, and more would only use up the battery.
+let nextPicture, lastTime = 0;
+function drawSoon(drawing = draw) {
+  cancelAnimationFrame(nextPicture);
+  nextPicture = requestAnimationFrame(time => {
+    if (time - lastTime < 30) return drawSoon(drawing);
+    lastTime = time;
+    drawing();
+  });
 }
 
 // Draw only inside this rectangle, until ctx.restore()
@@ -342,7 +396,7 @@ function drawGeometry() {
 // more of the view while the probe and the paper shrink. A weaker field makes it zoom in.
 const closeScale = 0.28;     // meters of arrow per N/C, so 1 N/C is as long as the probe is wide
 let probeTab = 0;            // 0 shows the net field, 1 each charge's field, 2 how those add up
-let closeZoom, frame;        // the zoom right now, and the next step of a change in zoom
+let closeZoom;               // the zoom right now
 
 function drawCloseView() {
   const { play, top, bar, close: [left, above, width, height], small } = edges();
@@ -361,9 +415,8 @@ function drawCloseView() {
   // when you switch. The closeZoom glides to its new value instead of jumping.
   const farthest = Math.max(...[...parts, ...tips].map(({ Ex, Ey }) => Math.hypot(Ex, Ey)));
   const target = known || !closeZoom ? layout.room / closeScale / Math.hypot(farthest, 2) : closeZoom;
-  closeZoom = closeZoom && Math.abs(closeZoom / target - 1) > 0.005 ? closeZoom * (target / closeZoom) ** 0.2 : target;
-  cancelAnimationFrame(frame);
-  if (closeZoom !== target) frame = requestAnimationFrame(drawCloseView);
+  closeZoom = closeZoom && Math.abs(closeZoom / target - 1) > 0.005 ? closeZoom * (target / closeZoom) ** 0.4 : target;
+  if (closeZoom !== target) drawSoon();
 
   ctx.fillStyle = "white";
   ctx.fillRect(x0, y0 - height, width, height);
@@ -463,27 +516,32 @@ const signed = (q) => (q > 0 ? "+" : "−") + Math.abs(q);
 
 const probeName = () => probe.q ? "test charge" : "probe";
 
+// Change the text of part of the page. If it is the same, leave the page alone.
+function setText(id, text) {
+  if ($(id).textContent !== text) $(id).textContent = text;
+}
+
 function showText() {
   // The probe view's title and buttons are about the field at a probe, or the force on a test charge.
   const force = probe.q !== 0, name = force ? "force" : "field";
   const views = [`net ${name}`, "each charge", "vector sum"], tabs = $("#probeTabs");
-  $("#probeTitle").textContent = (edges().small ? "" : probeName() + ": ") +
-    (!showField ? `${name} hidden` : Number.isFinite(electricField(probe).E) ? views[probeTab] : "undefined on a charge");
+  setText("#probeTitle", (edges().small ? "" : probeName() + ": ") +
+    (!showField ? `${name} hidden` : Number.isFinite(electricField(probe).E) ? views[probeTab] : "undefined on a charge"));
   tabs.style.color = force ? purple : green;
   tabs.querySelectorAll("[role=tab]").forEach((tab, i) => {
     tab.ariaSelected = i === probeTab;
     tab.ariaLabel = views[i];
   });
-  $("#hide").textContent = showField ? "Hide" : "Show";
-  $("#view").textContent = showLines ? "Vectors" : "Field lines";      // the button names the view it switches to
+  setText("#hide", showField ? "Hide" : "Show");
+  setText("#view", showLines ? "Vectors" : "Field lines");             // the button names the view it switches to
 
-  $("#hint").textContent =
+  setText("#hint",
     tooWide                                    ? "This setup needs a bigger screen, so some things have moved" :
     editing && shapes.length === 0             ? "Drag in a triangle or a square to edit it" :
     editing                                    ? "Drag the circles to change the shape" :
     charges.length + shapes.length === 0       ? "Tap a picture, or drag charges and shapes here" :
     showLines && !turned                       ? "Drag empty space to see it in 3D" :
-    charges.some(c => c.pieces > 1)            ? "Double-tap a stack to pop one off" : "";
+    charges.some(c => c.pieces > 1)            ? "Double-tap a stack to pop one off" : "");
 }
 
 // A number with two decimals, or as many as you ask for, never "-0.00"

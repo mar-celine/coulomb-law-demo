@@ -77,18 +77,18 @@ canvas.onpointermove = (event) => {
     turned = true;
     turn = held.turn + 0.8 * (screen.x - held.screen.x);
     tilt = clamp(held.tilt + 0.8 * (screen.y - held.screen.y), -1.3, 1.3);
-    return draw();
+    return drawSoon();
   }
   if (held.thing === probe && !inPlay(screen)) return;       // it always stays in the play area
   let target = { x: held.x + point.x - held.start.x, y: held.y + point.y - held.start.y };
   if (held.handle) {
     editShape(held.handle, target, held.riders);
-    return draw();
+    return drawSoon();
   }
   if (inPlay(screen)) target = clampToPage(target);
   if (shapes.includes(held.thing)) moveShape(held.thing, target, held.riders);
   else Object.assign(held.thing, snap(held.thing, target));
-  draw();
+  drawSoon();
 };
 
 canvas.onpointerup = canvas.onpointercancel = (event) => {
@@ -254,7 +254,7 @@ pull.onpointerdown = (event) => pull.setPointerCapture(event.pointerId);
 pull.onpointermove = (event) => {
   if (!pull.hasPointerCapture(event.pointerId)) return;
   pulledTo = event.clientY / scale - edges().bar;
-  window.onresize();
+  drawSoon(window.onresize);
 };
 
 $("#toggle").onclick = () => {
@@ -417,6 +417,9 @@ $("#copy").onclick = async ({ target }) => {
 placeText();
 openSetup();
 draw();
-document.fonts.load("20px 'Architects Daughter'").then(draw);   // redraw once the lettering arrives
+document.fonts.load("20px 'Architects Daughter'").then(() => {  // redraw it all once the lettering arrives
+  backKey = "";
+  draw();
+});
 document.fonts.load("20px KaTeX_Math", "θ").then(draw);
 window.onload = draw;                                           // and once KaTeX can show the LaTeX

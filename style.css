@@ -2,7 +2,7 @@
 /* The handwriting has no Greek letters, so those come from the fonts of the equations. */
 body    { margin: 0; overflow: hidden; font: 18px/1.4 'Architects Daughter', KaTeX_Main, KaTeX_Math, sans-serif; color: var(--ink);
           background: var(--paper); color-scheme: light; user-select: none; -webkit-user-select: none; }
-canvas  { display: block; width: 100vw; height: 100dvh; touch-action: none; }
+canvas  { position: fixed; inset: 0; width: 100vw; height: 100dvh; touch-action: none; }
 p       { color: var(--quiet); }
 sub     { line-height: 0; font-size: 0.85em; margin-left: 0.16em; -webkit-text-stroke: 0.5px; }
 .q      { font-style: normal; position: relative; margin-right: 0.14em; }      /* a q with a slash across its tail */

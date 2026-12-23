@@ -14,6 +14,7 @@ const fieldNumber = (E) => show(E) + unitNames[unit].fieldPower;          // in 
 const withUnits   = (E) => fieldNumber(E) + tex`\ \text{N/C}`;
 let openTab = "0";           // "0" for the first charge, "1" for the second... or "net", "force" or "units"
 let shownSteps = "";
+let typesetLines = new Map();     // hidden lines that were typeset before
 let waiting;                // the timer for the next update
 let pause = 0;              // how long to wait before it, in milliseconds
 
@@ -213,7 +214,7 @@ function updateSteps() {
   const start = performance.now();
   waiting = undefined;
   showSteps();
-  pause = Math.min(200, 1.5 * (performance.now() - start));
+  pause = clamp(1.5 * (performance.now() - start), 60, 200);
 }
 
 // Show the open tab's step.
@@ -234,9 +235,14 @@ function showSteps() {
     fitTabs();
   }
   const typeset = (latex) => window.katex ? katex.renderToString(latex.replaceAll(/(\d),(\d)/g, "$1{,}$2"), { macros }) : latex;
+  const typesetOnce = (latex) => {                 // all digits are equally wide, so with 0s it is often the same as before
+    if (!window.katex) return latex;
+    if (!typesetLines.has(latex)) typesetLines.set(latex, typeset(latex));
+    return typesetLines.get(latex);
+  };
   const line = (latex) => {      // a sum has room for minus signs, so that it doesn't wrap when one appears
-    const longest = /sqrt| \+ \(/.test(latex) ? latex.replaceAll(/\((?=\d)/g, "(-") : latex;
-    const hidden = longest === latex ? "" : `<span class="longest" aria-hidden="true">${typeset(longest)}</span>`;
+    const longest = /sqrt| \+ \(/.test(latex) ? latex.replaceAll(/\((?=\d)/g, "(-").replaceAll(/\d/g, "0") : "";
+    const hidden = longest && `<span class="longest" aria-hidden="true">${typesetOnce(longest)}</span>`;
     return `<div><span>${typeset(latex)}</span>${hidden}</div>`;
   };
   const { title, longest = title, picture = "", lines } = steps[open];
