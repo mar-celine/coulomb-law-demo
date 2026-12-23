@@ -50,10 +50,12 @@ typeset equations, which come from Google Fonts and jsDelivr.
 - Field lines are traced in three dimensions, where the field of a point charge
   falls off as 1/r².
 - Every charge has the same number of lines per nC (or per μC). It is 12 unless
-  you change it in the menu. When the total charge isn't zero, the
-  lines are traced from the charges of the sign with more charge. With charges
-  of unequal size that aren't in a row, the number of lines that end on a charge
-  of the other sign can be off by a few.
+  you change it in the menu. When the total charge isn't zero, the lines are
+  traced from the charges of the sign with more charge.
+- For a charge on its own, like charges, or an equal + and −, a charge with 4,
+  8, 12 or 20 lines has them through the corners of a regular solid. In other
+  setups the lines are spread evenly. When those charges aren't in a row, the
+  number of lines that end on a charge can be off by a few.
 - A test charge feels a force but doesn't change the field.
 
 ## Credits

@@ -71,32 +71,58 @@ const farAway   = 1000;      // stop following a line here, meters
 // 1/r², just like E.
 function fieldLines() {
   const sources = chargesInPlay();
-  const sign = sources.reduce((sum, c) => sum + c.q, 0) < 0 ? -1 : 1;
-  const lines = [];
-  for (const charge of sources.filter(c => c.q * sign > 0)) {
-    // Spread the lines around an axis along the field of the other charges.
-    // Then exactly the right number go to each of the others, if all the
-    // charges are in a row.
+  const net  = sources.reduce((sum, c) => sum + c.q, 0);
+  const sign = net < 0 ? -1 : 1;
+  // Do all lines from these charges go far away, or all to the same charge?
+  // Then each charge has the right number, however its lines are arranged.
+  const opposite = sources.filter(c => c.q * sign < 0).length;
+  const anyWay   = opposite === 0 || (opposite === 1 && net === 0);
+  return sources.filter(c => c.q * sign > 0).flatMap(charge => {
+    const count = linesPerCharge * Math.abs(charge.q);
     const others = electricField(charge, sources.filter(c => c !== charge));
-    const axis   = others.E > 1e-6 ? Math.atan2(others.Ey, others.Ex) : 0;
-    // On opposite sides of the axis
-    const pairs  = linesPerCharge * Math.abs(charge.q) / 2;
-    for (let i = 0; i < 2 * pairs; i++) {
-      const pair   = Math.floor(i / 2);
-      // Equal steps along the axis of a sphere
-      const along  = 1 - (2 * pair + 1) / pairs;
-      // Cut off equal areas of its surface
-      const across = Math.sqrt(1 - along**2);
-      // Spread the pairs around it
-      const around = (pair + 1.2) * 2.2 + (i % 2) * Math.PI;
-      const side = across * Math.cos(around), up = across * Math.sin(around);
-      lines.push(traceLine(charge, sources, {
-        x: along * Math.cos(axis) - side * Math.sin(axis),
-        y: along * Math.sin(axis) + side * Math.cos(axis),
-        z: up }));
-    }
-  }
-  return lines;
+    const directions = anyWay && solids[count] ? solidDirections(solids[count])
+                                               : evenDirections(count, others);
+    return directions.map(d => traceLine(charge, sources, d));
+  });
+}
+
+// With 4, 8, 12 or 20 lines, they can go through the corners of a regular
+// solid: a tetrahedron, a cube, an icosahedron or a dodecahedron. Its corners
+// are in rings around an axis that points out of the page. Each ring has a
+// number of corners, a height from -1 to 1, and the angle of its first corner.
+const solids = {
+  4:  [[1, 1, 0], [3, -1/3, 90]],
+  8:  [[1, 1, 0], [3, 1/3, 90], [3, -1/3, 30], [1, -1, 0]],
+  12: [[1, 1, 0], [5, 0.4472, 90], [5, -0.4472, 54], [1, -1, 0]],
+  20: [[5, 0.7947, 90], [5, 0.1876, 90], [5, -0.1876, 54], [5, -0.7947, 54]],
+};
+function solidDirections(rings) {
+  return rings.flatMap(([corners, z, first]) =>
+    Array.from({ length: corners }, (_, i) => {
+      const angle  = (first + 360 * i / corners) * Math.PI / 180;
+      const across = Math.sqrt(1 - z**2);
+      return { x: across * Math.cos(angle), y: across * Math.sin(angle), z };
+    }));
+}
+
+// Otherwise, spread the lines around an axis along the field of the other
+// charges. Then exactly the right number go to each of the others, if all the
+// charges are in a row.
+function evenDirections(count, others) {
+  const axis = others.E > 1e-6 ? Math.atan2(others.Ey, others.Ex) : 0;
+  const pairs = count / 2;               // on opposite sides of the axis
+  return Array.from({ length: count }, (_, i) => {
+    const pair   = Math.floor(i / 2);
+    // Equal steps along the axis of a sphere cut off equal areas of its surface
+    const along  = 1 - (2 * pair + 1) / pairs;
+    const across = Math.sqrt(1 - along**2);
+    // Spread the pairs around it
+    const around = (pair + 1.2) * 2.2 + (i % 2) * Math.PI;
+    const side = across * Math.cos(around), up = across * Math.sin(around);
+    return { x: along * Math.cos(axis) - side * Math.sin(axis),
+             y: along * Math.sin(axis) + side * Math.cos(axis),
+             z: up };
+  });
 }
 
 // Follow the field in small steps until the line reaches another charge or is
