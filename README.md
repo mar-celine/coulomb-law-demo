@@ -35,7 +35,8 @@ typeset equations, which come from Google Fonts and jsDelivr.
 
 | File | What it does |
 |---|---|
-| [`physics.js`](physics.js) | Coulomb's law and the field lines. Start here. |
+| [`physics.js`](physics.js) | Coulomb's law. Start here. |
+| [`fieldlines.js`](fieldlines.js) | Field lines, and how many each charge has |
 | [`calculation.js`](calculation.js) | The steps and diagrams on the right |
 | [`layout.js`](layout.js) | Setups, shapes, and where everything is placed |
 | [`drawing.js`](drawing.js) | Everything drawn on the canvas |
