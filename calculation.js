@@ -2,7 +2,7 @@
 
 const tex = String.raw;      // lets us write LaTeX with single backslashes
 const slashedQ = '<i class="q">q</i>';                              // a q with a slash across its tail, in a sentence
-const macros = { "\\q": tex`{q\mathllap{\rule[-0.08em]{0.34em}{0.04em}\kern0.03em}\kern0.05em}` };   // and in LaTeX, as \q
+const macros = { "\\q": tex`{\htmlClass{q}{q}}` };                  // and in LaTeX, as \q. The slash is in style.css
 // How to write the units of charge, and the powers of ten of charges, fields and forces
 const unitNames = {
   nC: { latex: tex`\text{nC}`,    exponent: -9, fieldPower: "",                   forceExponent: -9 },
@@ -246,7 +246,7 @@ function showSteps() {
     row.innerHTML = tabs;
     fitTabs();
   }
-  const typeset = (latex) => window.katex ? katex.renderToString(latex.replaceAll(/(\d),(\d)/g, "$1{,}$2"), { macros }) : latex;
+  const typeset = (latex) => window.katex ? katex.renderToString(latex.replaceAll(/(\d),(\d)/g, "$1{,}$2"), { macros, trust: true, strict: false }) : latex;
   const typesetOnce = (latex) => {                 // all digits are equally wide, so with 0s it is often the same as before
     if (!window.katex) return latex;
     if (!typesetLines.has(latex)) typesetLines.set(latex, typeset(latex));

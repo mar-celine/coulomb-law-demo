@@ -472,7 +472,7 @@ function drawSymbol(letter, subscript, x, y, color) {
     drawText(subscript, after, y - 0.06, color, 13, edge, !edge);
   }
   // A slash across the tail of a q
-  if (letter === "q") drawLine(start + 0.25 * letterWidth, y - 0.095, start + 1.15 * letterWidth, y - 0.06, color, medium);
+  if (letter === "q") drawLine(start + 0.25 * letterWidth, y - 0.079, start + 1.1 * letterWidth, y - 0.049, color, 0.0115);
 }
 
 function drawDot(x, y, size, color) {

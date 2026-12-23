@@ -5,9 +5,12 @@ body    { margin: 0; overflow: hidden; font: 18px/1.4 'Architects Daughter', KaT
 canvas  { position: fixed; inset: 0; width: 100vw; height: 100dvh; touch-action: none; }
 p       { color: var(--quiet); }
 sub     { line-height: 0; font-size: 0.85em; margin-left: 0.16em; -webkit-text-stroke: 0.5px; }
-.q      { font-style: normal; position: relative; margin-right: 0.14em; }      /* a q with a slash across its tail */
-.q::after { content: ""; position: absolute; left: 0.12em; bottom: 0.07em; width: 0.5em; height: 0.075em;
+/* A q with a slash across its tail, in handwriting and in the equations. The slash is placed from the baseline. */
+.q      { font-style: normal; margin-right: 0.14em; }
+.q::after { content: ""; display: inline-block; width: 0.5em; height: 0.075em; margin: 0 -0.12em 0 -0.38em; vertical-align: -0.2em;
           background: currentColor; border-radius: 1em; transform: rotate(-20deg); }
+.katex .q { margin-right: 0.05em; }
+.katex .q::after { width: 0.42em; height: 0.045em; margin: 0 0.02em 0 -0.44em; vertical-align: -0.06em; }
 [hidden] { display: none !important; }
 
 /* Every button and box looks the same. A set of choices has grey borders, and the chosen one is black. */
