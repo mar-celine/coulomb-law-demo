@@ -49,8 +49,8 @@ typeset equations, which come from Google Fonts and jsDelivr.
   out.
 - Field lines are traced in three dimensions, where the field of a point charge
   falls off as 1/r².
-- Every charge in a picture has the same number of lines per nC (or per μC): 12,
-  or 4 when there is a lot of charge. When the total charge isn't zero, the
+- Every charge has the same number of lines per nC (or per μC). It is 12 unless
+  you change it in the menu. When the total charge isn't zero, the
   lines are traced from the charges of the sign with more charge. With charges
   of unequal size that aren't in a row, the number of lines that end on a charge
   of the other sign can be off by a few.

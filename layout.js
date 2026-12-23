@@ -92,6 +92,7 @@ const scale   = 100;   // screen pixels per meter
 const radius  = 0.2;   // drawn size of a charge, meters
 const mostOfAKind = 3; // how many charges of each sign can be in play
 const mostCharge  = 5; // the largest charge that can be typed in
+const mostLines   = 24; // the most field lines for each nC or μC
 
 // The bar has the presets, the charges, the three kinds of probe, and the
 // shapes with the Edit button. They are in one row, or in two on a narrow

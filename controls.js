@@ -323,12 +323,13 @@ const panel = $("#panel");
 const numberBox = (key, label, step) =>
   `<input data-key="${key}" type="number" step="${step}"
     aria-label="${label}">`;
-const stepper = (key, label) => `<span class="stepper">
-    <button data-step="-0.5" aria-label="Less">−</button>
-    ${numberBox(key, label, 0.5)}
-    <button data-step="0.5" aria-label="More">+</button>
+const stepper = (key, label, step = 0.5) => `<span class="stepper">
+    <button data-step="${-step}" aria-label="Less">−</button>
+    ${numberBox(key, label, step)}
+    <button data-step="${step}" aria-label="More">+</button>
   </span>`;
 $("#unitStepper").innerHTML = stepper("unit", "Unit charge");
+$("#linesStepper").innerHTML = stepper("lines", "Field lines per charge", 4);
 // The things that have a row in the panel
 const inPanel = () => [...charges.filter(inPlay), probe];
 
@@ -372,20 +373,26 @@ function updatePanel() {
     }
   });
   fill($("[data-key=unit]"), unitCharge);
-  $("#unitName").textContent = unit;
+  fill($("[data-key=lines]"), linesPerCharge);
+  document.querySelectorAll(".unitName")
+    .forEach(name => name.textContent = unit);
   document.querySelectorAll("#units button")
     .forEach(button => button.ariaPressed = button.dataset.unit === unit);
   $("#link").value = setupLink();
 }
 
-// Change one number: the charge q or the coordinate x or y of a thing, or the
-// unit charge.
+// Change one number: the charge q or the coordinate x or y of a thing, the unit
+// charge, or the number of field lines.
 function edit(thing, key, value) {
   if (!Number.isFinite(value)) return;
   if (key === "x" || key === "y") {
     const spot = clampToPage({ x: thing.x, y: thing.y, [key]: value });
     if (thing === probe || !charges.some(c => c !== thing && together(c, spot)))
       Object.assign(thing, spot);
+    return;
+  }
+  if (key === "lines") {
+    linesPerCharge = clamp(4 * Math.round(value / 4), 4, mostLines);
     return;
   }
   value = toHalf(value);
@@ -432,7 +439,8 @@ panel.onclick = ({ target }) => {
 // u10q10x0y0p0x0y-12000. The letters are u: unit charge, q: a charge, p: the
 // probe (charges are in tenths of a nC or μC), t: triangle, s: square, each
 // followed by x and y in tenths of a millimeter, m if the charges are in μC,
-// and h if the field and the force are hidden.
+// h if the field and the force are hidden, and l: field lines per nC or μC, if
+// it isn't 12.
 function setupCode() {
   const place = ({ x, y }) =>
     `x${Math.round(x * 10000)}y${Math.round(y * 10000)}`;
@@ -442,7 +450,8 @@ function setupCode() {
     "p" + probe.q * 10 + place(probe) +
     shapes.filter(inPlay).map(shape =>
       (shape === triangle ? "t" : "s") + corners(shape)).join("") +
-    (unit === "μC" ? "m" : "") + (showField ? "" : "h");
+    (unit === "μC" ? "m" : "") + (showField ? "" : "h") +
+    (linesPerCharge === 12 ? "" : "l" + linesPerCharge);
 }
 const setupLink = () => location.href.split("#")[0] + "#" + setupCode();
 
@@ -455,6 +464,7 @@ function openSetup() {
   let thing, list;
   showField = true;
   unit = "nC";
+  linesPerCharge = 12;
   for (const [, letter, digits] of code.matchAll(/([a-z])(-?\d*)/g)) {
     const number = +digits || 0;
     if (letter === "u")
@@ -475,6 +485,7 @@ function openSetup() {
     if ("xy".includes(letter) && thing) thing[letter] = number / 10000;
     if (letter === "m") unit = "μC";
     if (letter === "h") showField = false;
+    if (letter === "l") edit(null, "lines", number);
   }
   charges = charges.slice(0, 2 * mostOfAKind);
 

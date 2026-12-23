@@ -97,6 +97,7 @@ input, [role=tab], [aria-pressed] { border: var(--choice); }
 #panel .row { display: grid; grid-template-columns: 58px 122px 1fr 1fr;
           gap: 6px; align-items: center; min-height: 40px; margin-bottom: 6px; }
 #panel .row.unit { grid-template-columns: 1fr auto 122px; }
+#panel .row.lines { grid-template-columns: 1fr 122px; }
 #panel input { width: 100%; min-width: 0; padding: 0 4px; text-align: center;
           appearance: textfield; user-select: text; -webkit-user-select: text; }
 #panel input::-webkit-inner-spin-button { appearance: none; }

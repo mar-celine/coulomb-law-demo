@@ -15,8 +15,8 @@ const purple = "#9000c0", grey = "#bfbfbf";
 // moving the probe takes little work.
 let backKey = "";
 function draw() {
-  const key = JSON.stringify([charges, shapes, unitCharge, probe.q, editing,
-    showLines, showField, turn, tilt, edges()]);
+  const key = JSON.stringify([charges, shapes, unitCharge, linesPerCharge,
+    probe.q, editing, showLines, showField, turn, tilt, edges()]);
   if (key !== backKey) {
     startPicture(back);
     drawBack();
@@ -228,7 +228,7 @@ function drawPaper() {
 let shownLines = { key: "" };
 function updateLines() {
   const { right, top } = edges();
-  const key = JSON.stringify([chargesInPlay(), right, top]);
+  const key = JSON.stringify([chargesInPlay(), linesPerCharge, right, top]);
   if (key === shownLines.key) return;
   const lines = fieldLines();
   shownLines = { key, parts: lines.flatMap(visibleParts),

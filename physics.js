@@ -58,13 +58,9 @@ function chargesInPlay() {
 // ----- Field lines: paths in space that follow the direction of E -----
 
 // How many lines to draw for each nC, or each μC. It is the same for all
-// charges in a picture, so that they can be compared, but it is smaller if
-// there is a lot of charge, so that the lines don't crowd.
-function linesPerCharge(sources) {
-  const total = (sign) =>
-    sources.reduce((sum, c) => sum + Math.max(0, sign * c.q), 0);
-  return Math.max(total(+1), total(-1)) > 6 ? 4 : 12;
-}
+// charges, so that they can be compared. It must be a multiple of 4, because
+// charges come in steps of 0.5 and lines are drawn in pairs.
+let linesPerCharge = 12;
 
 // Lines begin and end this far from a charge, meters
 const lineStart = 0.02;
@@ -84,7 +80,7 @@ function fieldLines() {
     const others = electricField(charge, sources.filter(c => c !== charge));
     const axis   = others.E > 1e-6 ? Math.atan2(others.Ey, others.Ex) : 0;
     // On opposite sides of the axis
-    const pairs  = linesPerCharge(sources) * Math.abs(charge.q) / 2;
+    const pairs  = linesPerCharge * Math.abs(charge.q) / 2;
     for (let i = 0; i < 2 * pairs; i++) {
       const pair   = Math.floor(i / 2);
       // Equal steps along the axis of a sphere
