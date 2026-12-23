@@ -77,13 +77,66 @@ function fieldLines() {
   // Then each charge has the right number, however its lines are arranged.
   const opposite = sources.filter(c => c.q * sign < 0).length;
   const anyWay   = opposite === 0 || (opposite === 1 && net === 0);
-  return sources.filter(c => c.q * sign > 0).flatMap(charge => {
+  const lines = sources.filter(c => c.q * sign > 0).flatMap(charge => {
     const count = linesPerCharge * Math.abs(charge.q);
     const others = electricField(charge, sources.filter(c => c !== charge));
     const directions = anyWay && solids[count] ? solidDirections(solids[count])
                                                : evenDirections(count, others);
-    return directions.map(d => traceLine(charge, sources, d));
+    return directions.map(direction =>
+      ({ charge, direction, points: traceLine(charge, sources, direction) }));
   });
+  if (!anyWay) correctCounts(lines, sources, net);
+  return lines.map(line => line.points);
+}
+
+// By Gauss's law, the number of lines that end on a charge is proportional to
+// the charge, and the number that go far away is proportional to the net
+// charge. If too many lines end in one place and too few in another, turn one
+// of the first toward one of the second until it ends in the right place too.
+function correctCounts(lines, sources, net) {
+  // Where a line ends: a charge, or undefined if it goes far away
+  const endOf = (points) => nearest(points.at(-1), sources, lineStart);
+  lines.forEach(line => line.end = endOf(line.points));
+  const extra = (end) => lines.filter(line => line.end === end).length -
+    linesPerCharge * Math.abs(end ? end.q : net);
+
+  // Turn line a toward line b, and also a little past it.
+  const turnToward = (a, b) => [0.2, 0.4, 0.6, 0.8, 1.2, 1.4].some(part => {
+    const direction = between(a.direction, b.direction, part);
+    const points = traceLine(a.charge, sources, direction);
+    if (endOf(points) !== b.end) return false;
+    return Object.assign(a, { direction, points, end: b.end });
+  });
+
+  for (let tries = 0; tries < 50; tries++) {
+    // A line can only move between two places that get lines from the same
+    // charge, so sometimes it takes a few moves. Count the moves from each
+    // place to one with too few lines.
+    const moves = new Map();
+    let next = lines.filter(line => extra(line.end) < 0);
+    for (let count = 0; next.length > 0; count++) {
+      next.forEach(line => moves.set(line.end, count));
+      const charges = lines.filter(line => moves.has(line.end))
+        .map(line => line.charge);
+      next = lines.filter(line =>
+        !moves.has(line.end) && charges.includes(line.charge));
+    }
+    // Try the lines that are closest together first
+    const pairs = lines.filter(a => extra(a.end) > 0).flatMap(a =>
+      lines.filter(b =>
+        b.charge === a.charge && moves.get(b.end) < moves.get(a.end))
+        .map(b => ({ a, b, apart: distance(a.direction, b.direction) })));
+    pairs.sort((p, q) => p.apart - q.apart);
+    if (!pairs.some(({ a, b }) => turnToward(a, b))) return;
+  }
+}
+
+// The direction that is some part of the way from a to b
+function between(a, b, part) {
+  const [x, y, z] = ["x", "y", "z"].map(axis =>
+    a[axis] + part * (b[axis] - a[axis]));
+  const size = Math.hypot(x, y, z);
+  return { x: x / size, y: y / size, z: z / size };
 }
 
 // With 4, 8, 12 or 20 lines, they can go through the corners of a regular

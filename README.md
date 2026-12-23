@@ -54,8 +54,8 @@ typeset equations, which come from Google Fonts and jsDelivr.
   traced from the charges of the sign with more charge.
 - For a charge on its own, like charges, or an equal + and −, a charge with 4,
   8, 12 or 20 lines has them through the corners of a regular solid. In other
-  setups the lines are spread evenly. When those charges aren't in a row, the
-  number of lines that end on a charge can be off by a few.
+  setups the lines are spread evenly, and a few are turned so that the right
+  number end on every charge, as Gauss's law requires.
 - A test charge feels a force but doesn't change the field.
 
 ## Credits
