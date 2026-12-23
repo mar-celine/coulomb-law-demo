@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Electric field of point charges</title>
+<meta name="description" content="An interactive electric field demo for students: place charges, probe the field, and follow the calculation step by step.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Architects+Daughter&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.js"></script>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<canvas aria-label="Play area for charges, shapes and a field probe"></canvas>
+<div id="hint"></div>
+<div id="probeTitle"></div>
+<div id="probeTabs" role="tablist">
+  <button role="tab"></button>
+  <button role="tab"></button>
+  <button role="tab"></button>
+  <button id="hide">Hide</button>
+</div>
+<div id="calculation" role="region" aria-label="Calculation">
+  <div id="heading"><div id="tabs" role="tablist"></div></div>
+  <div id="steps" role="tabpanel"></div>
+</div>
+<div id="pull"></div>
+<button id="view">Field lines</button>
+<button id="toggle"></button>
+<button id="menu" aria-label="Setup" aria-expanded="false">
+  <svg width="26" height="22" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M3 4h20M3 11h20M3 18h20"/></svg>
+</button>
+<div id="panel" hidden>
+  <div class="row unit">
+    <span>Unit charge</span>
+    <span id="units" role="group" aria-label="Units of charge">
+      <button data-unit="nC" aria-pressed="true">nC</button>
+      <button data-unit="μC" aria-pressed="false">μC</button>
+    </span>
+    <span id="unitStepper"></span>
+  </div>
+  <p>The size of each + and − in the top bar and the presets.</p>
+  <div class="row"><span></span><span>Charge (<span id="unitName">nC</span>)</span><span>x (m)</span><span>y (m)</span></div>
+  <div id="things"></div>
+  <p>x and y are measured from the center of the play area.</p>
+  <input id="link" readonly aria-label="Link to this setup">
+  <div id="last">
+    <button id="copy">Copy link</button>
+    <a href="https://github.com/mar-celine" target="_blank" rel="noopener">Made by Marceline Bonilla</a>
+  </div>
+</div>
+
+<script src="physics.js"></script>
+<script src="layout.js"></script>
+<script src="drawing.js"></script>
+<script src="calculation.js"></script>
+<script src="controls.js"></script>
+</body>
+</html>

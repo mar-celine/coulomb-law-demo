@@ -1,0 +1,77 @@
+:root   { --ink: #000; --paper: #fff; --quiet: #666; --line: 2.5px solid var(--ink); --choice: 2px solid #888; }
+/* The handwriting has no Greek letters, so those come from the fonts of the equations. */
+body    { margin: 0; overflow: hidden; font: 18px/1.4 'Architects Daughter', KaTeX_Main, KaTeX_Math, sans-serif; color: var(--ink);
+          background: var(--paper); color-scheme: light; user-select: none; -webkit-user-select: none; }
+canvas  { display: block; width: 100vw; height: 100dvh; touch-action: none; }
+p       { color: var(--quiet); }
+sub     { line-height: 0; font-size: 0.85em; margin-left: 0.16em; -webkit-text-stroke: 0.5px; }
+.q      { font-style: normal; position: relative; margin-right: 0.14em; }      /* a q with a slash across its tail */
+.q::after { content: ""; position: absolute; left: 0.12em; bottom: 0.07em; width: 0.5em; height: 0.075em;
+          background: currentColor; border-radius: 1em; transform: rotate(-20deg); }
+[hidden] { display: none !important; }
+
+/* Every button and box looks the same. A set of choices has grey borders, and the chosen one is black. */
+button, input { box-sizing: border-box; height: 40px; padding: 0 10px; font: inherit; font-size: 16px; line-height: 1.1;
+          color: var(--ink); background: var(--paper); border: var(--line); border-radius: 3px 6px 4px 7px; }
+input, [role=tab], [aria-pressed] { border: var(--choice); }
+[aria-selected=true], [aria-pressed=true], [aria-expanded=true] { color: var(--paper); background: var(--ink); border-color: var(--ink); }
+
+/* The play area and the probe view */
+#hint, #probeTitle { position: fixed; box-sizing: border-box; text-align: center; pointer-events: none; }
+#hint   { padding: 8px 0; text-shadow: 0 0 3px var(--paper), 0 0 3px var(--paper), 0 0 5px var(--paper), 0 0 5px var(--paper); }
+#hint:empty { display: none; }
+#probeTitle::first-letter { text-transform: uppercase; }
+#view, #toggle, #menu { position: fixed; }
+#view, #menu { padding: 0; }
+#toggle { right: 5px; }
+#menu svg { display: block; margin: auto; }
+#probeTabs { position: fixed; display: flex; flex-direction: column; gap: 6px; }
+#probeTabs button { width: var(--side); height: var(--side); padding: 0; }
+#probeTabs [role=tab] { color: inherit; }                /* the color of the arrows in its picture */
+#probeTabs [aria-selected=true] { background: var(--paper); border-width: 4px; }     /* so that its picture still shows */
+#probeTabs svg { display: block; width: 100%; height: 100%; }
+
+/* On an upright phone, a handle to pull up what is below the play area */
+#pull   { position: fixed; touch-action: none; cursor: row-resize; }
+#pull::after { content: ""; position: absolute; left: calc(50% - 24px); top: calc(50% - 5px); width: 43px; height: 5px;
+          background: var(--paper); border: var(--line); border-radius: 5px; }
+
+/* The calculation */
+#calculation { position: fixed; box-sizing: border-box; display: flex; flex-direction: column; overflow: auto; scrollbar-gutter: stable;
+          padding: 0 14px; line-height: 1.3; background: var(--paper); border: var(--line); border-width: 2.5px 0 0 2.5px; }
+#heading { flex: none; position: sticky; top: 0; z-index: 1; display: flex; align-items: center; height: 50px; background: var(--paper); }
+#tabs   { flex: 1; min-width: 0; display: flex; gap: 5px; overflow-x: auto; scrollbar-width: none; }
+#tabs button { flex: none; min-width: 38px; padding: 0 8px; white-space: nowrap; }
+#tabs.short { gap: 3px; }
+#tabs.short button { min-width: 33px; padding: 0 5px; }
+#tabs.short span { display: none; }
+#steps  { flex: 1 0 auto; display: flex; flex-direction: column; padding: 4px 0 14px; }
+#steps section { overflow-x: auto; overflow-y: hidden; }
+#steps h3 { font: inherit; margin: 0; }
+#steps h3, #steps section div { display: grid; }
+#steps h3 > span, #steps section div > span { grid-area: 1 / 1; min-width: 0; }
+#steps .longest { visibility: hidden; }
+#steps section div { margin: 9px 0; }
+#steps section > svg { display: block; overflow: visible; width: 300px; max-width: 100%; margin: 6px 0; font-size: 16px; }
+#steps tspan { font-size: 13px; letter-spacing: 2px; stroke: currentColor; stroke-width: 0.4px; }
+#steps p { margin: auto 0 0; padding-top: 14px; }
+.katex  { font-size: 1.05em; }
+
+/* The setup panel */
+#panel  { position: fixed; z-index: 2; box-sizing: border-box; max-height: 90dvh; overflow: auto; padding: 10px 14px 14px;
+          font-size: 16px; background: var(--paper); border: var(--line); }
+#panel p { margin: 6px 0 12px; line-height: 1.25; }
+#panel .row { display: grid; grid-template-columns: 58px 122px 1fr 1fr; gap: 6px; align-items: center; min-height: 40px; margin-bottom: 6px; }
+#panel .row.unit { grid-template-columns: 1fr auto 122px; }
+#panel input { width: 100%; min-width: 0; padding: 0 4px; text-align: center; appearance: textfield; user-select: text; -webkit-user-select: text; }
+#panel input::-webkit-inner-spin-button { appearance: none; }
+#panel #link { text-align: left; margin-bottom: 6px; }
+#last   { display: flex; justify-content: space-between; align-items: end; gap: 10px; }
+#last a { color: var(--quiet); text-align: right; line-height: 1.25; }
+#units  { display: flex; gap: 4px; }
+#units button { width: 40px; padding: 0; }
+.stepper { display: flex; }
+.stepper button { flex: none; width: 34px; padding: 0; font-size: 20px; }
+
+@media (max-width: 800px) { .katex { font-size: 0.95em; } }
+@media (max-width: 420px) { body { font-size: 15px; } }
